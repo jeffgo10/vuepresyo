@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vuepresyo-api
+  namespace: vuepresyo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vuepresyo-api
+  template:
+    metadata:
+      labels:
+        app: vuepresyo-api
+    spec:
+      imagePullSecrets:
+        - name: ghcr-secret
+      securityContext:
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+      containers:
+        - name: api
+          image: ghcr.io/jeffgo10/vuepresyo-api:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: URLS
+              value: "http://+:8080"
+            - name: ConnectionStrings__DefaultConnection
+              value: "Data Source=/app/data/vuepresyo.db"
+            - name: Storage__RootPath
+              value: "/app/data/storage"
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vuepresyo-secrets
+                  key: GEMINI_API_KEY
+            - name: VUEPRESYO_SEED_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vuepresyo-secrets
+                  key: VUEPRESYO_SEED_PASSWORD
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: vuepresyo-secrets
+                  key: Jwt__Key
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vuepresyo-data

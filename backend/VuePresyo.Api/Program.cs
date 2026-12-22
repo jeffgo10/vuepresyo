@@ -425,6 +425,8 @@ app.MapPost("/api/functions/updateProductInfo", (UpdateProductInfoRequest req, V
     ExecuteSafeAsync(() => service.UpdateProductInfoAsync(req)))
     .RequireAuthorization();
 
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
+
 app.Run();
 
 public partial class Program;
